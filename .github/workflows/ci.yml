@@ -39,22 +39,22 @@ jobs:
       - name: pip-audit (deps)
         # All ignores below are transitive pins of semgrep (dev tooling only, NOT
         # shipped in the app) — the resolver cannot take the fixed versions while
-        # semgrep pins them. Verified 2026-07-16 in python:3.11 (ResolutionImpossible).
+        # semgrep pins them. Verified 2026-12-10 against semgrep 1.179.0 through 1.189.0
+        # (latest), all of which pin mcp==1.29.0 and wcmatch~=8.3.
         # Remove each block once semgrep relaxes the corresponding pin:
-        #  - pyjwt 2.12.1 (semgrep pins pyjwt~=2.12.0): PYSEC-2026-175/177/178/179
-        #  - mcp 1.23.3 (semgrep pins mcp==1.23.3; fixes in 1.27.2/1.28.1):
-        #    CVE-2026-52869/52870/59950
-        #  - click 8.1.8 (semgrep pins click~=8.1.8; fix in 8.3.3): PYSEC-2026-2132
+        #  - mcp 1.29.0 (semgrep pins mcp==1.29.0; fixes in 1.30.0):
+        #    CVE-2026-59951, CVE-2026-115563, CVE-2026-116684/116685/116686
+        #  - wcmatch 8.5.2 (semgrep pins wcmatch~=8.3; fix in 11.2): CVE-2026-132276
+        # The earlier pyjwt, mcp 1.23.3 and click ignores were dropped on 2026-12-10:
+        # semgrep moved those pins and pip-audit no longer reports them.
         run: >-
           pip-audit -r requirements-dev.txt
-          --ignore-vuln PYSEC-2026-175
-          --ignore-vuln PYSEC-2026-177
-          --ignore-vuln PYSEC-2026-178
-          --ignore-vuln PYSEC-2026-179
-          --ignore-vuln CVE-2026-52869
-          --ignore-vuln CVE-2026-52870
-          --ignore-vuln CVE-2026-59950
-          --ignore-vuln PYSEC-2026-2132
+          --ignore-vuln CVE-2026-59951
+          --ignore-vuln CVE-2026-115563
+          --ignore-vuln CVE-2026-116684
+          --ignore-vuln CVE-2026-116685
+          --ignore-vuln CVE-2026-116686
+          --ignore-vuln CVE-2026-132276
       - name: Pytest (non-gui)
         run: pytest -m "not gui" -v
 
