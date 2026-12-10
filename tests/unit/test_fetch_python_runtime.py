@@ -23,9 +23,9 @@ def _zip_bytes() -> bytes:
 
 
 def test_pins():
-    assert fp.PY_VERSION == "3.13.16"
-    assert fp.URL == "https://www.python.org/ftp/python/3.13.16/python-3.13.16-amd64.zip"
-    assert fp.ZIP_SHA256 == "bbf675bb5e763c1efbb09a3a461b259d81598a63c30c4b0d7ea11b9f063df159"
+    assert fp.PY_VERSION == "3.13.17"
+    assert fp.URL == "https://www.python.org/ftp/python/3.13.17/python-3.13.17-amd64.zip"
+    assert fp.ZIP_SHA256 == "b26ca4b4ee51e157836049934d2b8eabd55939be296f3130254251b6df96ec2f"
     assert fp.DEFAULT_DEST.name == "python"
     assert fp.DEFAULT_DEST.parent.name == "vendor"
 
@@ -46,7 +46,7 @@ def test_is_installed_checks_version_and_no_window(tmp_path):
 
     def fake_run(cmd, **kw):
         seen["cmd"], seen["kw"] = cmd, kw
-        return subprocess.CompletedProcess(cmd, 0, stdout="3.13.16\n", stderr="")
+        return subprocess.CompletedProcess(cmd, 0, stdout="3.13.17\n", stderr="")
 
     assert fp.is_installed(tmp_path, run=fake_run) is True
     assert "tkinter" in seen["cmd"][-1]

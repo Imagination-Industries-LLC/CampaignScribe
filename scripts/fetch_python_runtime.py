@@ -14,9 +14,9 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
-PY_VERSION = "3.13.16"
+PY_VERSION = "3.13.17"
 URL = f"https://www.python.org/ftp/python/{PY_VERSION}/python-{PY_VERSION}-amd64.zip"
-ZIP_SHA256 = "bbf675bb5e763c1efbb09a3a461b259d81598a63c30c4b0d7ea11b9f063df159"
+ZIP_SHA256 = "b26ca4b4ee51e157836049934d2b8eabd55939be296f3130254251b6df96ec2f"
 DEFAULT_DEST = Path(__file__).resolve().parents[1] / "vendor" / "python"
 
 _NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0) if sys.platform == "win32" else 0

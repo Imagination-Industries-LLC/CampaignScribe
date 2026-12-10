@@ -25,7 +25,7 @@ py -3.13 -m venv C:\cs-lock\gpu
 $py = "C:\cs-lock\gpu\Scripts\python.exe"
 & $py -m pip install --upgrade pip
 # step 1: app deps from requirements.txt (no pyinstaller, no requirements-dev.txt)
-& $py -m pip install anthropic google-genai openai keyring ffmpeg-python python-docx darkdetect "sentry-sdk~=2.71" faster-whisper==1.2.1 whisperx==3.8.6 pyannote.audio==4.0.4 transformers==4.57.6 huggingface_hub==0.36.2 lightning==2.6.6 pytorch-lightning==2.6.6
+& $py -m pip install anthropic google-genai openai keyring ffmpeg-python python-docx darkdetect "sentry-sdk~=2.71" faster-whisper==1.2.1 ctranslate2==4.9.2 "av>=19.0.2" whisperx==3.8.6 pyannote.audio==4.2.0 transformers==4.57.6 huggingface_hub==0.36.2 lightning==2.6.6 pytorch-lightning==2.6.6
 # step 2: drop torchvision, force torch/torchaudio (use .../whl/cpu and +cpu for the cpu profile)
 & $py -m pip uninstall -y torchvision
 & $py -m pip install --force-reinstall --no-deps --extra-index-url https://download.pytorch.org/whl/cu128 torch==2.11.0+cu128 torchaudio==2.11.0+cu128

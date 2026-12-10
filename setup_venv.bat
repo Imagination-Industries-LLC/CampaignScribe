@@ -42,7 +42,9 @@ echo [setup_venv] Step 1/2: installing app dependencies (whisperx will pull torc
     pyinstaller ^
     faster-whisper==1.2.1 ^
     whisperx==3.8.6 ^
-    pyannote.audio==4.0.4 ^
+    pyannote.audio==4.2.0 ^
+    ctranslate2==4.9.2 ^
+    "av>=19.0.2" ^
     transformers==4.57.6 ^
     huggingface_hub==0.36.2 ^
     lightning==2.6.6 ^

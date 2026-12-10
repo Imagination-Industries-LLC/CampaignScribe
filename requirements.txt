@@ -27,10 +27,15 @@ pyinstaller
 torch==2.11.0+cu128
 torchaudio==2.11.0+cu128
 whisperx==3.8.6
-pyannote.audio==4.0.4
+pyannote.audio==4.2.0
 transformers==4.57.6
 huggingface_hub==0.36.2
 lightning==2.6.6
 pytorch-lightning==2.6.6
 faster-whisper==1.2.1
+# ctranslate2 decides the CUDA platform: its Windows wheels are CUDA 12 only and borrow
+# cublas64_12.dll and the cuDNN 9 DLLs from torch\lib, so it must match torch's +cu128 build.
+ctranslate2==4.9.2
+# av 19.0.1 was yanked (double free when decoding audio); faster-whisper decodes through av.
+av>=19.0.2
 sentry-sdk~=2.71
