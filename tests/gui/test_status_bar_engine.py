@@ -41,11 +41,11 @@ def app(monkeypatch):
 
 
 def _engine(monkeypatch, mode, profile):
-    from app.ui import app_window as aw
+    from app.core import engine
 
-    monkeypatch.setattr(aw.paths, "mode", lambda: mode)
+    monkeypatch.setattr(engine.paths, "mode", lambda: mode)
     state = {"profile": profile} if profile else None
-    monkeypatch.setattr(aw.bootstrap_core, "read_state", lambda: state)
+    monkeypatch.setattr(engine.bootstrap_core, "read_state", lambda: state)
 
 
 def test_cpu_engine_with_gpu_points_to_settings(app, monkeypatch):

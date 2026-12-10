@@ -36,6 +36,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "support_nudge_shown": False,  # the gentle one-time support nudge has been shown
     "setup_welcome_shown": False,  # first-launch welcome (pick an AI provider) has been offered
     "crash_reporting_enabled": False,  # opt-in (default off) Sentry crash reporting
+    "gpu_reminder_dismissed": False,  # "Don't remind me" on the Switch-to-GPU banner
     # ---- LLM provider (Multi-Provider LLM, Phase 2) ----
     "llm_provider": "anthropic",  # one of app.core.llm.PRESETS
     "llm_model_anthropic": "claude-sonnet-5-5",

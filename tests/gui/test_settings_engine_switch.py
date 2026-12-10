@@ -41,12 +41,13 @@ def root():
 
 
 def _installed(monkeypatch, tmp_path, profile="gpu"):
+    from app.core import engine
     from app.ui import settings_dialog as sd
 
-    monkeypatch.setattr(sd.paths, "mode", lambda: "installed")
-    monkeypatch.setattr(sd.paths, "app_home", lambda: tmp_path)
+    monkeypatch.setattr(engine.paths, "mode", lambda: "installed")
+    monkeypatch.setattr(engine.paths, "app_home", lambda: tmp_path)
     state = {"profile": profile} if profile else None
-    monkeypatch.setattr(sd.bootstrap_core, "read_state", lambda: state)
+    monkeypatch.setattr(engine.bootstrap_core, "read_state", lambda: state)
     return sd
 
 
@@ -61,7 +62,9 @@ def test_hidden_without_state(root, monkeypatch, tmp_path):
 
 def test_hidden_in_dev_mode(root, monkeypatch, tmp_path):
     sd = _installed(monkeypatch, tmp_path)
-    monkeypatch.setattr(sd.paths, "mode", lambda: "dev")
+    from app.core import engine
+
+    monkeypatch.setattr(engine.paths, "mode", lambda: "dev")
     dlg = sd.SettingsDialog(root)
     try:
         assert not hasattr(dlg, "engine_btn")
@@ -97,9 +100,8 @@ def test_confirm_launches_and_closes(root, monkeypatch, tmp_path):
     monkeypatch.setattr(subprocess, "Popen", lambda cmd, **kw: calls.append((cmd, kw)))
     dlg = sd.SettingsDialog(root)
     dlg.engine_btn.invoke()
-    assert asked[0][1] == (
-        "CampaignScribe will close and download the other speech engine (about 300 MB). Continue?"
-    )
+    assert asked[0][1].startswith("Transcription is several times slower on the CPU engine")
+    assert "(about 300 MB)" in asked[0][1]
     ((cmd, kw),) = calls
     assert cmd == [
         str(tmp_path / "python" / "pythonw.exe"),
