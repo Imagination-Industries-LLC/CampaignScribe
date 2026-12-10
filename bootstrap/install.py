@@ -171,10 +171,21 @@ class Installer:
     # --- the install -------------------------------------------------------
 
     def __call__(self, profile, log_cb, progress_cb) -> InstallResult:
+        emit = self._emit(log_cb)
+        # The log is appended across runs: a dated line per run tells them apart.
+        emit(f"== Setup started {_stamp()}, profile {profile}")
+        result = self._guarded_install(profile, emit, progress_cb)
+        outcome = (
+            f"ok, CUDA available: {result.cuda_ok}" if result.ok else f"failed: {result.message}"
+        )
+        emit(f"== Setup finished {_stamp()}, profile {profile}: {outcome}")
+        return result
+
+    def _guarded_install(self, profile, emit, progress_cb) -> InstallResult:
         try:
-            return self._install(profile, log_cb, progress_cb)
+            return self._install(profile, emit, progress_cb)
         except Exception as exc:  # noqa: BLE001 - any failure becomes a failure result
-            log_cb(f"Setup error: {exc}")
+            emit(f"Setup error: {exc}")
             if self._cancelled:
                 return self._cancelled_result()
             return InstallResult(False, False, str(exc))
@@ -220,10 +231,9 @@ class Installer:
             return self._cancelled_result()
         return InstallResult(False, False, err)
 
-    def _install(self, profile, log_cb, progress_cb) -> InstallResult:
+    def _install(self, profile, emit, progress_cb) -> InstallResult:
         if profile not in core.PROFILES:
             return InstallResult(False, False, f"unknown profile {profile!r}")
-        emit = self._emit(log_cb)
         lock_file = core.lock_path(self.app_home, profile)
         total = count_lock_lines(lock_file)
         env_py = self.env_python()
@@ -292,6 +302,11 @@ class Installer:
             return self._cancelled_result()
         progress_cb(total, total, None)
         return InstallResult(True, cuda_ok, "")
+
+
+def _stamp() -> str:
+    """Local date and time for the setup log's run markers."""
+    return time.strftime("%Y-%m-%d %H:%M:%S")
 
 
 def _taskkill_exe() -> str:

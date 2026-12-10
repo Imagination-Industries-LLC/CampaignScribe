@@ -34,6 +34,7 @@ from app.ui.theme import (
     color,
 )
 from app.ui.transcribe_tab import TranscribeTab
+from bootstrap import core as bootstrap_core
 
 
 def backlink_sessions_to_campaigns() -> int:
@@ -236,6 +237,15 @@ class AppWindow(tk.Tk):
                 f"torch {torch_v} (cuda {cuda_v}) — Transcription ready"
             )
             self._set_status(StatusLevel.OK, msg)
+        elif rec == "cpu_no_cuda" and self._cpu_engine_installed():
+            # The CPU speech engine was chosen at setup (or in Settings): the driver is
+            # not the problem, so point at the switch instead of a driver update.
+            msg = (
+                f"CPU engine installed — {gpu.get('smi_gpu_name') or 'your NVIDIA GPU'} "
+                f"is not being used. Switch to GPU in Settings for much faster "
+                f"transcription. torch {torch_v}"
+            )
+            self._set_status(StatusLevel.WARN, msg)
         elif rec == "cpu_no_cuda":
             msg = (
                 f"GPU detected ({gpu.get('smi_gpu_name', 'NVIDIA')}) but PyTorch "
@@ -253,6 +263,14 @@ class AppWindow(tk.Tk):
         else:
             msg = f"No NVIDIA GPU detected — CPU mode (very slow for long files). torch {torch_v}"
             self._set_status(StatusLevel.WARN, msg)
+
+    @staticmethod
+    def _cpu_engine_installed() -> bool:
+        """True when the installed app's recorded speech engine is the CPU profile."""
+        if paths.mode() != "installed":
+            return False
+        state = bootstrap_core.read_state() or {}
+        return state.get("profile") == "cpu"
 
     # ----------------------------------------------------------------------
     # Icon (unchanged from original; reads new assets/icon.ico)
@@ -386,6 +404,8 @@ class AppWindow(tk.Tk):
         old_mode = config.load_config().get("theme_mode", "dark")
         dlg = SettingsDialog(self, initial_provider=initial_provider)
         self.wait_window(dlg)
+        if not self._alive():
+            return  # the dialog closed the app (speech engine switch)
         self._refresh_banner()
         for tab in (
             self.home_tab,

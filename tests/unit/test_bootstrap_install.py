@@ -60,6 +60,42 @@ def _run(home, run, profile="cpu"):
     return inst(profile, lambda s: None, lambda *a: None)
 
 
+_STAMP = r"\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}"
+
+
+def test_log_marks_each_run_with_dated_start_and_finish(home):
+    import re
+
+    _run(home, FakeRun(), "cpu")
+    _run(home, FakeRun(verify_out="2.5.1 True"), "gpu")
+    lines = core.setup_log_path().read_text(encoding="utf-8").splitlines()
+    starts = [ln for ln in lines if ln.startswith("== Setup started")]
+    ends = [ln for ln in lines if ln.startswith("== Setup finished")]
+    assert re.fullmatch(rf"== Setup started {_STAMP}, profile cpu", starts[0])
+    assert re.fullmatch(rf"== Setup started {_STAMP}, profile gpu", starts[1])
+    assert re.fullmatch(
+        rf"== Setup finished {_STAMP}, profile cpu: ok, CUDA available: False", ends[0]
+    )
+    assert re.fullmatch(
+        rf"== Setup finished {_STAMP}, profile gpu: ok, CUDA available: True", ends[1]
+    )
+    # each run's start line comes before its own steps
+    assert lines.index(starts[0]) < lines.index("== Creating environment")
+    assert lines.index(ends[0]) < lines.index(starts[1])
+
+
+def test_log_finish_line_records_failure(home):
+    import re
+
+    res = _run(home, FakeRun(fail_at=2), "cpu")
+    assert not res.ok
+    lines = core.setup_log_path().read_text(encoding="utf-8").splitlines()
+    assert re.fullmatch(
+        rf"== Setup finished {_STAMP}, profile cpu: failed: Installing libraries failed \(exit code 1\)",
+        lines[-1],
+    )
+
+
 def test_count_lock_lines_excludes_comments_and_options(home):
     assert install.count_lock_lines(core.lock_path(home, "cpu")) == 2
 
