@@ -9,9 +9,9 @@ import tkinter as tk
 from tkinter import messagebox, ttk
 
 from app import COPYRIGHT_NOTICE, __version__, config
-from app.core import first_run, library, llm, notices, paths, privacy
+from app.core import engine, first_run, library, llm, notices, paths, privacy
 from app.core.transcriber import check_gpu
-from app.ui import welcome_dialog
+from app.ui import engine_switch, welcome_dialog
 from app.ui.common import add_tooltip, make_readonly, open_path_native, open_url, reveal_in_folder
 from app.ui.edit_profile_window import EditProfileWindow
 from app.ui.home_tab import HomeTab
@@ -34,7 +34,6 @@ from app.ui.theme import (
     color,
 )
 from app.ui.transcribe_tab import TranscribeTab
-from bootstrap import core as bootstrap_core
 
 
 def backlink_sessions_to_campaigns() -> int:
@@ -124,6 +123,29 @@ class AppWindow(tk.Tk):
 
         self.banner_label = banner_inner  # backwards-compatible attribute
 
+        # ---- Speech-engine banner (CPU engine while an NVIDIA GPU sits unused) ----
+        self.engine_banner = tk.Frame(self, background=color("BG_CHROME"), borderwidth=0)
+        engine_inner = tk.Frame(self.engine_banner, background=color("BG_CHROME"))
+        engine_inner.pack(fill="x", padx=S_4, pady=S_2)
+        # Buttons are packed before the text so a narrow window clips the text, not them.
+        self.engine_banner_dismiss_btn = ttk.Button(
+            engine_inner,
+            text="Don't remind me",
+            style=BTN_GHOST,
+            command=self._dismiss_engine_banner,
+        )
+        self.engine_banner_dismiss_btn.pack(side="right")
+        self.engine_banner_switch_btn = ttk.Button(
+            engine_inner,
+            text="Switch to GPU…",
+            style=BTN_GHOST,
+            command=self._switch_to_gpu,
+        )
+        self.engine_banner_switch_btn.pack(side="right", padx=(0, S_2))
+        self.engine_banner_text = ttk.Label(engine_inner, text="", style=LBL_STATUS_WARN)
+        self.engine_banner_text.pack(side="left")
+        add_tooltip(self.engine_banner_text, lambda: self.engine_banner_text.cget("text"))
+
         # ---- Notebook ----------------------------------------------------
         self.notebook = ttk.Notebook(self)
         self.notebook.pack(fill="both", expand=True, padx=S_2, pady=S_2)
@@ -189,6 +211,7 @@ class AppWindow(tk.Tk):
         add_tooltip(self._status_label, lambda: self.status_var.get())
 
         self._update_status_bar()
+        self._refresh_engine_banner()
 
         self._build_menu()
         self._bind_shortcuts()
@@ -227,6 +250,7 @@ class AppWindow(tk.Tk):
     def _update_status_bar(self) -> None:
         """Compute the right level + message for the current GPU/torch state."""
         gpu = check_gpu()
+        self._gpu_info = gpu  # reused by the speech-engine banner (check_gpu runs nvidia-smi)
         rec = gpu.get("recommendation")
         torch_v = gpu.get("torch_version") or "?"
         cuda_v = gpu.get("torch_cuda_version") or "none"
@@ -267,10 +291,29 @@ class AppWindow(tk.Tk):
     @staticmethod
     def _cpu_engine_installed() -> bool:
         """True when the installed app's recorded speech engine is the CPU profile."""
-        if paths.mode() != "installed":
-            return False
-        state = bootstrap_core.read_state() or {}
-        return state.get("profile") == "cpu"
+        return engine.installed_profile() == "cpu"
+
+    def _refresh_engine_banner(self) -> None:
+        """Show the Switch-to-GPU reminder when the CPU engine leaves an NVIDIA GPU unused."""
+        gpu = getattr(self, "_gpu_info", None) or {}
+        if not engine.gpu_reminder_due(gpu, config.load_config()):
+            self.engine_banner.pack_forget()
+            return
+        name = gpu.get("smi_gpu_name") or "your NVIDIA GPU"
+        self.engine_banner_text.config(
+            text=(f"⚠  CPU engine: {name} is unused. Transcription is several times slower.")
+        )
+        self.engine_banner.pack(side="top", fill="x", before=self.notebook)
+
+    def _dismiss_engine_banner(self) -> None:
+        cfg = config.load_config()
+        cfg[engine.REMINDER_DISMISSED_KEY] = True
+        config.save_config(cfg)
+        self.engine_banner.pack_forget()
+
+    def _switch_to_gpu(self) -> None:
+        if engine_switch.request_switch(self, self, "gpu"):
+            self.request_close()
 
     # ----------------------------------------------------------------------
     # Icon (unchanged from original; reads new assets/icon.ico)

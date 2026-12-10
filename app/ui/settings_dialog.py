@@ -3,17 +3,15 @@
 from __future__ import annotations
 
 import math
-import os
 import queue
-import subprocess
 import threading
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
 from app import config
-from app.core import llm, paths
+from app.core import engine, llm
 from app.core.llm import cost, local_detect
-from bootstrap import core as bootstrap_core
+from app.ui import engine_switch
 
 # Room for Gemini thinking tokens / reasoning models; the probe reply is still one word.
 _TEST_PROBE_MAX_TOKENS = 64
@@ -162,11 +160,8 @@ class SettingsDialog(tk.Toplevel):
     # ---- Speech engine (installed mode only) ----
     def _build_engine_row(self, row: int, pad: dict) -> int:
         self._engine_other: str | None = None
-        if paths.mode() != "installed":
-            return row
-        state = bootstrap_core.read_state() or {}
-        profile = state.get("profile")
-        if profile not in ("gpu", "cpu"):
+        profile = engine.installed_profile()
+        if profile is None:
             return row
         self._engine_other = "cpu" if profile == "gpu" else "gpu"
         ttk.Label(self, text="Speech engine:").grid(row=row, column=0, sticky="w", **pad)
@@ -187,39 +182,7 @@ class SettingsDialog(tk.Toplevel):
         if other is None:
             return
         master = self.master
-        is_busy = getattr(master, "is_busy", None)
-        if callable(is_busy) and is_busy():
-            messagebox.showinfo(
-                "Speech engine",
-                "Finish or cancel the running job before switching the speech engine.",
-                parent=self,
-            )
-            return
-        size = bootstrap_core.human_size(bootstrap_core.download_bytes(other))
-        if not messagebox.askyesno(
-            "Speech engine",
-            "CampaignScribe will close and download the other speech engine "
-            f"(about {size}). Continue?",
-            parent=self,
-        ):
-            return
-        home = paths.app_home()
-        cmd = [
-            str(home / "python" / "pythonw.exe"),
-            "-B",
-            str(home / "bootstrap" / "launcher.py"),
-            "--switch",
-            other,
-            "--wait-pid",
-            str(os.getpid()),
-        ]
-        env = dict(os.environ, **{paths.HOME_ENV: str(home)})
-        try:
-            subprocess.Popen(  # noqa: S603 - fixed argv built from the install dir
-                cmd, env=env, creationflags=bootstrap_core.no_window_flags()
-            )
-        except OSError as e:
-            messagebox.showerror("Speech engine", f"Could not start setup:\n{e}", parent=self)
+        if not engine_switch.request_switch(self, master, other):
             return
         self.destroy()
         master.request_close()
